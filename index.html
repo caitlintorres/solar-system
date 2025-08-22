@@ -131,6 +131,25 @@
         moon:    0xbbbbbb,
       };
 
+      const axialTilts = {
+        mercury: 0.03,
+        venus: 177.4,
+        earth: 23.5,
+        mars: 25.2,
+        jupiter: 3.1,
+        saturn: 26.7,
+        uranus: 97.8,
+        neptune: 28.3,
+      };
+
+      function addAxisLine(mesh, radius) {
+        const mat = new THREE.LineBasicMaterial({ color: 0xffffff });
+        const points = [ new THREE.Vector3(0, -radius*1.2, 0), new THREE.Vector3(0, radius*1.2, 0) ];
+        const geo = new THREE.BufferGeometry().setFromPoints(points);
+        const line = new THREE.Line(geo, mat);
+        mesh.add(line);
+      }
+
       async function makePlanet({ name, distance, radius, ring }) {
         const pivot = new THREE.Group();
         pivot.name = name + '_pivot';
@@ -140,12 +159,18 @@
         const mat = new THREE.MeshStandardMaterial({ color: planetColors[name] || 0xa8a8a8, roughness: 0.9, metalness: 0.0, emissive: 0x222222, emissiveIntensity: 0.6 });
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.x = distance * DIST_SCALE;
+
+        if (axialTilts[name] !== undefined) {
+          mesh.rotation.z = THREE.MathUtils.degToRad(axialTilts[name]);
+        }
+
+        addAxisLine(mesh, radius * RADIUS_SCALE);
+
         pivot.add(mesh);
 
         if (ring) {
           const ringGeo = new THREE.RingGeometry(ring.inner * RADIUS_SCALE, ring.outer * RADIUS_SCALE, 128);
           ringGeo.rotateX(-Math.PI / 2);
-          // Apply tilt
           if (name === 'saturn') ringGeo.rotateZ(THREE.MathUtils.degToRad(27));
           if (name === 'uranus') ringGeo.rotateZ(THREE.MathUtils.degToRad(98));
           const ringMat = new THREE.MeshBasicMaterial({ color: ring.color, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
